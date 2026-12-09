@@ -22,7 +22,7 @@ const list: CharacterDef[] = [
 
   // Marine
   { id: 'coby', name: 'Coby', emoji: '🎖️', traits: ['marine', 'bagarreur'],
-    stats: s(420, 34, 25, 5, 1), traitriseBase: 10, rivals: ['alvida'], signature: 'increvable', art: 'Koby' },
+    stats: s(560, 46, 30, 5, 1), traitriseBase: 10, rivals: ['alvida'], signature: 'increvable', art: 'Koby' },
   { id: 'helmeppo', name: 'Helmeppo', emoji: '🔪', traits: ['marine', 'epeiste'],
     stats: s(380, 36, 15, 6, 1), traitriseBase: 15, signature: 'opportuniste', art: 'Helmeppo' },
   { id: 'morgan', name: 'Morgan', emoji: '🪓', traits: ['marine', 'bagarreur'],
@@ -75,6 +75,20 @@ const list: CharacterDef[] = [
     stats: s(430, 50, 15, 7, 4), traitriseBase: 25, signature: 'opportuniste', art: 'Chew' },
   { id: 'nojiko', name: 'Nojiko', emoji: '🌾', traits: ['support'],
     stats: s(380, 30, 15, 6, 2), traitriseBase: 5, signature: 'galvanise', art: 'Nojiko' },
+
+  // Chasseurs de primes d'East Blue (starters du capitaine chasseur, mode Flotte)
+  { id: 'johnny', name: 'Johnny', emoji: '🕶️', traits: ['chasseur-de-primes', 'epeiste'],
+    stats: s(460, 46, 18, 7, 1), traitriseBase: 8, signature: 'opportuniste', art: 'Johnny' },
+  { id: 'yosaku', name: 'Yosaku', emoji: '🎴', traits: ['chasseur-de-primes', 'epeiste'],
+    stats: s(500, 42, 22, 6, 1), traitriseBase: 8, signature: 'rafale', art: 'Yosaku' },
+
+  // Révolutionnaires, au niveau d'East Blue (starters du capitaine révolutionnaire, mode Flotte)
+  { id: 'hack', name: 'Hack', emoji: '🥊', traits: ['revolutionnaire', 'homme-poisson', 'bagarreur'],
+    stats: s(600, 50, 30, 6, 1), traitriseBase: 10, signature: 'riposte', art: 'Hack' },
+  { id: 'belo-betty', name: 'Belo Betty', emoji: '🚩', traits: ['revolutionnaire', 'paramecia', 'support'],
+    stats: s(400, 34, 15, 7, 2), traitriseBase: 10, signature: 'galvanise', art: 'Belo_Betty' },
+  { id: 'lindbergh', name: 'Lindbergh', emoji: '🔧', traits: ['revolutionnaire', 'tireur'],
+    stats: s(420, 46, 15, 8, 4), traitriseBase: 10, signature: 'etourdissement', art: 'Lindbergh' },
 
   // Grand Line : recrues rares de passage, plus fortes
   { id: 'ace', name: 'Ace', emoji: '🔥', traits: ['barbe-blanche', 'pirate', 'logia'],

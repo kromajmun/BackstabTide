@@ -3,6 +3,7 @@ import { CAPTAIN_ID } from './captain';
 import {
   boonCount,
   defOf,
+  hasDream,
   type RollReport,
   type CrewMember,
   type RollLine,
@@ -27,6 +28,11 @@ export const RISK_TUNING = {
   /** Intention : −1 par combattant à chaque victoire contre un boss, +1 par réserviste à chaque victoire. */
   bondPerWin: 1,
   sulkPerWin: 1,
+  /** Mode Flotte, deuil : −3 d'intention par mort pour chaque survivant, +10 pour ses ennemis jurés. */
+  mourning: 3,
+  rivalDeath: 10,
+  /** Mode Flotte : rancune d'un perso nommé du boss qu'on n'a pas invité (+10 d'intention, pour la run). */
+  grudge: 10,
 };
 
 /** Chance (en %) que le départ soit une trahison : le perso rejoint le boss. */
@@ -34,6 +40,12 @@ export function betrayChance(risk: number): number {
   if (risk <= 0) return 0;
   return Math.min(risk, Math.max(1, Math.ceil(risk / RISK_TUNING.criticalDivisor)));
 }
+
+/** Rêve Justice : aucune trahison, un échec critique devient un simple départ. */
+export const canBetray = (run: RunState) => !hasDream(run, 'justice');
+
+/** Fait le jet après le boss : ni le capitaine, ni (mode Flotte) les membres de la flotte. */
+export const rollsTreachery = (run: RunState, m: CrewMember) => m.defId !== CAPTAIN_ID && !(run.flotte && m.bench);
 
 export interface RiskLine {
   label: string;
@@ -43,6 +55,8 @@ export interface RiskLine {
 export interface Risk {
   total: number;
   lines: RiskLine[];
+  /** Risque de trahison (%), inclus dans le total. */
+  betray: number;
 }
 
 /**
@@ -52,7 +66,10 @@ export interface Risk {
 export function computeRisk(run: RunState, member: CrewMember, crew: CrewMember[] = run.crew): Risk {
   const T = RISK_TUNING;
   const def = defOf(run, member.defId);
-  const others = crew.filter((m) => m.uid !== member.uid).map((m) => defOf(run, m.defId));
+  // Mode Flotte : la flotte n'a aucun effet sur le risque des autres.
+  const others = crew
+    .filter((m) => m.uid !== member.uid && !(run.flotte && m.bench))
+    .map((m) => defOf(run, m.defId));
   const has = (t: string) => def.traits.includes(t);
   const lines: RiskLine[] = [{ label: 'Intention de trahir', value: member.intention }];
   const add = (label: string, value: number) => {
@@ -95,7 +112,7 @@ export function computeRisk(run: RunState, member: CrewMember, crew: CrewMember[
   if (crew.some((m) => m.defId === CAPTAIN_ID && m.bench)) add('Capitaine en réserve', T.captainBenched);
 
   const total = Math.max(0, Math.min(100, lines.reduce((s, l) => s + l.value, 0)));
-  return { total, lines };
+  return { total, lines, betray: canBetray(run) ? betrayChance(total) : 0 };
 }
 
 /**
@@ -115,7 +132,7 @@ export function rollTreachery(run: RunState): {
   }
   const rng = rngFor(run.seed, 'arrival', run.islandIndex);
   const lines: RollLine[] = run.crew
-    .filter((m) => m.defId !== CAPTAIN_ID)
+    .filter((m) => rollsTreachery(run, m))
     .map((m) => {
       const risk = computeRisk(run, m).total;
       const roll = 1 + Math.floor(rng() * 100);
@@ -127,7 +144,7 @@ export function rollTreachery(run: RunState): {
     return { ...unchanged, report: { protectedBySoudee: false, lines, departed: null } };
   }
   const worst = fails.reduce((a, b) => (b.roll < a.roll ? b : a));
-  const critical = worst.roll <= betrayChance(worst.risk);
+  const critical = canBetray(run) && worst.roll <= betrayChance(worst.risk);
   for (const l of fails) l.outcome = 'echec-sans-effet';
   worst.outcome = critical ? 'trahit' : 'part';
 

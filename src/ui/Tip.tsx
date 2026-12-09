@@ -46,7 +46,8 @@ function placeBox(a: DOMRect, w: number, h: number, side: boolean) {
 
 /**
  * Boîte flottante en position fixe : mesurée après rendu puis placée
- * pour ne jamais sortir de l'écran.
+ * pour ne jamais sortir de l'écran. Rendue dans <body> : un ancêtre avec du
+ * containment (container-type) ou un transform fausserait sa position fixe.
  */
 export function FloatingBox({
   rect,
@@ -70,10 +71,11 @@ export function FloatingBox({
     el.style.top = `${top}px`;
     el.style.visibility = 'visible';
   });
-  return (
+  return createPortal(
     <div ref={ref} className={className} style={{ left: 0, top: 0, width: WIDTH, visibility: 'hidden' }}>
       {children}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -81,7 +83,7 @@ export function FloatingBox({
 const ParentTip = createContext<((childActive: boolean) => void) | null>(null);
 
 /**
- * Infobulle au survol. Rendue dans <body> en position fixe,
+ * Infobulle au survol. Rendue dans <body> en position fixe (voir FloatingBox),
  * pour ne jamais être coupée par un conteneur qui défile.
  * `sheet` : le contenu a son propre cadre (fiche perso), affiché sur le côté.
  */
@@ -127,12 +129,10 @@ export function Tip({
       <ParentTip.Provider value={setChildActive}>{children}</ParentTip.Provider>
       {rect &&
         !childActive &&
-        content &&
-        createPortal(
+        content && (
           <FloatingBox rect={rect} className={sheet ? 'tooltip' : 'tip-box'} side={sheet}>
             {content}
-          </FloatingBox>,
-          document.body,
+          </FloatingBox>
         )}
     </Tag>
   );

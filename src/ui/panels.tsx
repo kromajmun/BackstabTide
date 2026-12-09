@@ -1,18 +1,30 @@
 import { useState, type ReactNode } from 'react';
 import { ABILITIES } from '../data/abilities';
 import { BOON_BY_ID } from '../data/boons';
+import { CAPTAIN_DREAMS } from '../data/captain';
 import { CHARACTERS } from '../data/characters';
 import { ISLANDS } from '../data/islands';
 import { traitLabel, TRAITS } from '../data/traits';
 import type { Unit } from '../engine/types';
 import { CAPTAIN_ID } from '../game/captain';
 import { isTraitorUid } from '../game/fight';
-import { defOf, fieldSlots, inReserve, onField, reserveSlots, type CrewMember, type RunState } from '../game/run';
+import {
+  captainRetired,
+  defOf,
+  fieldSlots,
+  inReserve,
+  onField,
+  originOf,
+  reserveSlots,
+  type CrewMember,
+  type RunState,
+} from '../game/run';
 import type { SynergyStatus } from '../game/synergies';
-import { computeRisk, type Risk } from '../game/treachery';
-import { AbilityChips, AbilityInfo, KindTag, Portrait, RiskBadge, RiskDetail, StatLegend, TraitChips } from './common';
+import { computeRisk, rollsTreachery, type Risk } from '../game/treachery';
+import { AbilityChips, AbilityInfo, DreamDetails, KindTag, Portrait, RiskBadge, RiskDetail, StatLegend, TraitChips } from './common';
 import { RunSummary } from './RunSummary';
 import { isMuted, setMuted } from './sfx';
+import { HelpButton } from './Help';
 import { Tip, TraitInfo } from './Tip';
 
 // ---------------------------------------------------------------------------
@@ -140,12 +152,20 @@ export function CrewPanel({ run, renderSheet }: { run: RunState; renderSheet: (m
     <section className="panel">
       <h3 className="crew-head">
         Équipage
-        <Tip content="Sur le terrain / places de l’île (capitaine compris) · en réserve / places de réserve">
+        <Tip
+          content={
+            run.flotte
+              ? 'Sur le terrain / places de l’île · dans la flotte (illimitée)'
+              : 'Sur le terrain / places de l’île (capitaine compris) · en réserve / places de réserve'
+          }
+        >
           <span className="crew-counts">
-            ⚔️ {onField(run.crew).length}/{fieldSlots(run)} · 🪑 {inReserve(run.crew).length}/{reserveSlots(run)}
+            ⚔️ {onField(run.crew).length}/{fieldSlots(run)} ·{' '}
+            {run.flotte ? `⚓ ${inReserve(run.crew).length}` : `🪑 ${inReserve(run.crew).length}/${reserveSlots(run)}`}
           </span>
         </Tip>
       </h3>
+      {captainRetired(run) && <RetiredCaptain run={run} />}
       <ul className="crew-list">
         {[...onField(run.crew), ...inReserve(run.crew)].map((m, i, all) => {
           const def = defOf(run, m.defId);
@@ -171,7 +191,13 @@ export function CrewPanel({ run, renderSheet }: { run: RunState; renderSheet: (m
               ) : (
                 <span className="crew-sig" />
               )}
-              <span className="crew-risk">{!captain && <RiskBadge risk={computeRisk(run, m)} compact />}</span>
+              <span className="crew-risk">
+                {rollsTreachery(run, m) ? (
+                  <RiskBadge risk={computeRisk(run, m)} compact />
+                ) : (
+                  !captain && <span className="muted small">⚓</span>
+                )}
+              </span>
             </Tip>
           );
         })}
@@ -180,10 +206,51 @@ export function CrewPanel({ run, renderSheet }: { run: RunState; renderSheet: (m
   );
 }
 
+/** Mode Flotte : le capitaine reste en retrait et agit par son origine et son rêve. */
+function RetiredCaptain({ run }: { run: RunState }) {
+  const origin = originOf(run);
+  const dream = CAPTAIN_DREAMS.find((d) => d.id === run.captain.dream);
+  const name = run.captain.name.trim() || 'Capitaine';
+  return (
+    <Tip
+      as="div"
+      className="captain-line"
+      content={
+        <div className="tip-content">
+          <div className="tip-title">
+            <b>👒 {name}, capitaine en retrait</b>
+          </div>
+          <div>Il ne combat pas : ni place sur le terrain, ni mort, ni trahison.</div>
+          <div className="tip-sep">
+            <b>Origine : {origin.label}</b> — {origin.desc} +1 au compteur de synergie :
+            <TraitInfo id={origin.trait} />
+          </div>
+          {dream && (
+            <div className="tip-sep">
+              <b>
+                Rêve : {dream.emoji} {dream.label}
+              </b>
+              <DreamDetails id={dream.id} />
+            </div>
+          )}
+          <div className="tip-sep">🌀 Rembobinage : une défaite se retente, personne n’y meurt.</div>
+        </div>
+      }
+    >
+      <span className="emoji">👒</span> <b>{name}</b>
+      <span className="muted small">
+        {' '}
+        {origin.label}
+        {dream && ` · ${dream.emoji} ${dream.label}`}
+      </span>
+    </Tip>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Barre du haut
 
-export function TopBar({ run, onQuit }: { run: RunState; onQuit: () => void }) {
+export function TopBar({ run, onAbandon }: { run: RunState; onAbandon: () => void }) {
   const [summary, setSummary] = useState(false);
   const started = run.phase !== 'start-recruit';
   const islandDone = run.phase === 'jet' || run.phase === 'vaincu' || run.phase === 'recruit' || run.phase === 'won';
@@ -229,8 +296,11 @@ export function TopBar({ run, onQuit }: { run: RunState; onQuit: () => void }) {
         <Tip content="Score : +20 par mob, +100 par boss, −25 par défaite.">🏆 {run.score}</Tip>
         <Tip content="Défaites : chaque défaite coûte 25 points et fait baisser le moral.">💀 {run.defeats}</Tip>
         {run.moral > 0 && (
-          <Tip className="risk-high" content="Moral en berne : malus de traîtrise à la prochaine arrivée, remis à zéro ensuite.">
-            😟 +{run.moral}
+          <Tip
+            className="risk-high"
+            content={`Moral en berne (défaites) : +${run.moral} % de risque de départ pour chacun au prochain jet, après le boss. Remis à zéro ensuite.`}
+          >
+            😟 +{run.moral} %
           </Tip>
         )}
         <span className="boons">
@@ -258,18 +328,9 @@ export function TopBar({ run, onQuit }: { run: RunState; onQuit: () => void }) {
             📊 Bilan
           </button>
         </Tip>
+        <HelpButton />
         <MuteButton />
-        <a href="#banc" className="small">
-          Banc de test
-        </a>
-        <button
-          className="small"
-          onClick={() => {
-            if (window.confirm('Abandonner cette partie et en commencer une nouvelle ?')) onQuit();
-          }}
-        >
-          Nouvelle partie
-        </button>
+        {run.phase !== 'won' && run.phase !== 'abandoned' && <AbandonButton onAbandon={onAbandon} />}
       </div>
       {summary && (
         <div className="overlay" onClick={() => setSummary(false)}>
@@ -285,6 +346,22 @@ export function TopBar({ run, onQuit }: { run: RunState; onQuit: () => void }) {
         </div>
       )}
     </header>
+  );
+}
+
+/** Arrête la run (après confirmation) et affiche son bilan, avant d'en recommencer une. */
+export function AbandonButton({ onAbandon }: { onAbandon: () => void }) {
+  return (
+    <Tip content="Arrête la run et affiche son bilan. Tu pourras ensuite en commencer une nouvelle.">
+      <button
+        className="small"
+        onClick={() => {
+          if (window.confirm('Abandonner cette run ? Tu verras son bilan, puis tu pourras recommencer.')) onAbandon();
+        }}
+      >
+        🏳️ Abandonner
+      </button>
+    </Tip>
   );
 }
 

@@ -11,7 +11,7 @@ interface Row {
   name: string;
   emoji: string;
   tally: UnitTally;
-  status: 'captain' | 'crew' | 'left' | 'traitor' | 'replaced';
+  status: 'captain' | 'crew' | 'dead' | 'left' | 'traitor' | 'replaced';
   islands: number | null;
 }
 
@@ -32,12 +32,13 @@ export function RunSummary({ run }: { run: RunState }) {
   for (const defId of Object.keys(totals)) {
     if (rows.some((r) => r.defId === defId)) continue;
     const dep = run.departures.find((d) => d.defId === defId);
+    const dead = run.deaths.some((d) => d.defId === defId);
     rows.push({
       defId,
       name: nameOf(defId),
       emoji: emojiOf(defId),
       tally: totals[defId],
-      status: dep ? (dep.critical ? 'traitor' : 'left') : 'replaced',
+      status: dead ? 'dead' : dep ? (dep.critical ? 'traitor' : 'left') : 'replaced',
       islands: null,
     });
   }
@@ -140,12 +141,17 @@ export function RunSummary({ run }: { run: RunState }) {
         </table>
       )}
 
-      {run.departures.length > 0 && (
+      {run.departures.length + run.deaths.length > 0 && (
         <ul className="summary-departures small">
           {run.departures.map((d, i) => (
             <li key={i}>
               {d.critical ? '🗡️' : '🚪'} <b>{d.name}</b> {d.critical ? 'a trahi' : 'est parti'} en quittant{' '}
               {ISLANDS[d.island]?.name}
+            </li>
+          ))}
+          {run.deaths.map((d, i) => (
+            <li key={`mort${i}`}>
+              ☠️ <b>{d.name}</b> est mort à {ISLANDS[d.island]?.name}
             </li>
           ))}
         </ul>
@@ -157,6 +163,7 @@ export function RunSummary({ run }: { run: RunState }) {
 const STATUS_LABEL: Record<Row['status'], string> = {
   captain: '(capitaine)',
   crew: '',
+  dead: '(mort)',
   left: '(parti)',
   traitor: '(traître)',
   replaced: '(remplacé)',

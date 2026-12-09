@@ -9,9 +9,15 @@ export const CAPTAIN_ID = 'captain';
 
 export interface CaptainChoices {
   name: string;
+  /** Mode normal seulement (le capitaine combat). */
   style: string;
   origin: string;
+  /** Mode normal seulement. */
   fruit: string;
+  /** Mode Flotte seulement : le capitaine reste en retrait et agit par son rêve. */
+  dream?: string;
+  /** Mode Flotte seulement : le premier membre, parmi les 3 starters de l'origine. */
+  starter?: string;
 }
 
 export const DEFAULT_CHOICES: CaptainChoices = {

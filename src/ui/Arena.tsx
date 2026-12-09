@@ -21,6 +21,13 @@ const DEFAULT_THEME: IslandTheme = { sky: '#8fb8de', ground: '#5a7f5a' };
 /** Type du glisser-déposer des persos (plateau et réserve). */
 export const DRAG_TYPE = 'text/x-idlepiece-uid';
 
+/** Perso en cours de glisser-déposer (plateau ou réserve) : le navigateur ne le donne qu'au dépôt. */
+let draggingUid: string | null = null;
+export const setDragging = (uid: string | null) => {
+  draggingUid = uid;
+};
+export const getDragging = () => draggingUid;
+
 interface Props {
   units: Unit[];
   theme?: IslandTheme;
@@ -37,9 +44,14 @@ interface Props {
   /** Persos mis en valeur (survol du journal). */
   highlight?: string[];
   /** Résultat affiché en grand au centre. */
-  banner?: { text: string; kind: 'win' | 'lose' } | null;
+  banner?: { text: string; kind: 'win' | 'lose'; sub?: string } | null;
   /** Contenu de la fiche affichée au survol d'un perso. */
   renderTooltip?: (u: Unit) => ReactNode;
+  /** Sélection partagée (clic puis clic, avec la réserve) ; sinon gérée ici. */
+  selected?: string | null;
+  onSelect?: (uid: string | null) => void;
+  /** Perso survolé (souris, ou un perso glissé au-dessus), null en sortant. */
+  onUnitHover?: (uid: string | null) => void;
 }
 
 const cellStyle = (p: Pos): CSSProperties => ({
@@ -61,11 +73,16 @@ export function Arena({
   highlight = [],
   banner = null,
   renderTooltip,
+  selected: selectedProp,
+  onSelect,
+  onUnitHover,
 }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
   const unitRefs = useRef(new Map<string, HTMLDivElement>());
   useImpactShake(impact, boardRef, unitRefs);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [ownSelected, setOwnSelected] = useState<string | null>(null);
+  const selected = onSelect ? selectedProp ?? null : ownSelected;
+  const setSelected = onSelect ?? setOwnSelected;
   const [hover, setHover] = useState<{ unit: Unit; rect: DOMRect } | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
   const alive = units.filter((u) => u.pv > 0);
@@ -97,6 +114,27 @@ export function Arena({
           },
         }
       : {};
+
+  /** Dépôt sur un perso : comme sur sa case, en signalant aussi le survol. */
+  const unitDropProps = (u: Unit) => {
+    const base: Partial<{ onDragOver: (e: DragEvent) => void; onDragLeave: () => void; onDrop: (e: DragEvent) => void }> =
+      dropProps(u.pos);
+    if (!base.onDragOver) return base;
+    return {
+      onDragOver: (e: DragEvent) => {
+        base.onDragOver?.(e);
+        onUnitHover?.(u.uid);
+      },
+      onDragLeave: () => {
+        base.onDragLeave?.();
+        onUnitHover?.(null);
+      },
+      onDrop: (e: DragEvent) => {
+        onUnitHover?.(null);
+        base.onDrop?.(e);
+      },
+    };
+  };
 
   const cells = [];
   for (let row = 0; row < ROWS; row++) {
@@ -157,16 +195,24 @@ export function Arena({
                 onDragStart={(e) => {
                   e.dataTransfer.setData(DRAG_TYPE, u.uid);
                   e.dataTransfer.effectAllowed = 'move';
+                  setDragging(u.uid);
                   setHover(null);
                 }}
+                onDragEnd={() => setDragging(null)}
                 onClick={() => {
                   if (!canEdit || u.side !== 'player') return;
                   if (selected && selected !== u.uid) moveTo(selected, u.pos);
                   else setSelected(selected === u.uid ? null : u.uid);
                 }}
-                onMouseEnter={(e) => setHover({ unit: u, rect: e.currentTarget.getBoundingClientRect() })}
-                onMouseLeave={() => setHover(null)}
-                {...dropProps(u.pos)}
+                onMouseEnter={(e) => {
+                  setHover({ unit: u, rect: e.currentTarget.getBoundingClientRect() });
+                  onUnitHover?.(u.uid);
+                }}
+                onMouseLeave={() => {
+                  setHover(null);
+                  onUnitHover?.(null);
+                }}
+                {...unitDropProps(u)}
               >
                 <div className="a-unit-inner">
                   <div className="a-hp">
@@ -193,7 +239,10 @@ export function Arena({
       </div>
       {banner && (
         <div className={`arena-banner ${banner.kind}`}>
-          <span>{banner.text}</span>
+          <span>
+            {banner.text}
+            {banner.sub && <small className="arena-banner-sub">{banner.sub}</small>}
+          </span>
         </div>
       )}
       {hover && renderTooltip && (

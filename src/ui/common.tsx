@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { ABILITIES } from '../data/abilities';
+import { DREAM_TUNING } from '../data/captain';
 import { artUrl } from '../data/characters';
+import { ISLANDS } from '../data/islands';
 import { traitLabel, TRAITS } from '../data/traits';
 import type { AbilityKind } from '../engine/abilities';
 import type { CharacterDef } from '../engine/types';
-import { betrayChance, type Risk } from '../game/treachery';
+import { RISK_TUNING, type Risk } from '../game/treachery';
 import { Tip, TraitInfo } from './Tip';
 
 export function TraitChips({ traits }: { traits: string[] }) {
@@ -47,7 +49,7 @@ export const riskClass = (total: number): string =>
 
 /** compact : sans espaces, pour les listes étroites (le détail reste au survol). */
 export function RiskBadge({ risk, compact = false }: { risk: Risk; compact?: boolean }) {
-  const betray = betrayChance(risk.total);
+  const betray = risk.betray;
   return (
     <Tip
       content={
@@ -167,4 +169,78 @@ export function Portrait({ id, emoji, className }: { id: string; emoji: string; 
       )}
     </span>
   );
+}
+
+/** Ce que change un rêve du capitaine, concrètement, avec les chiffres du jeu (infobulles). */
+export function DreamDetails({ id }: { id: string }) {
+  const T = RISK_TUNING;
+  switch (id) {
+    case 'nakama':
+      return (
+        <>
+          <div>
+            <b>Sans ce rêve</b>, chaque membre de la ⚓ flotte gagne +{T.sulkPerWin} d’intention de trahir à chaque
+            victoire, mobs compris : il boude d’être laissé de côté. Il ne fait pas de jet tant qu’il est dans la flotte,
+            mais cette rancœur compte dès qu’il revient sur le terrain.
+          </div>
+          <div className="tip-sep">
+            <b>Avec Nakama</b>, la flotte ne boude plus : tu peux garder des remplaçants aussi longtemps que tu veux.
+          </div>
+          <div className="tip-sep">
+            <b>Deuil</b> : à chaque mort, l’intention de trahir des survivants baisse de{' '}
+            {T.mourning * DREAM_TUNING.nakamaMourning} au lieu de {T.mourning}. Ses ennemis jurés, eux, gagnent toujours +
+            {T.rivalDeath}.
+          </div>
+          <div className="muted">Pour une grosse flotte et un équipage qui tourne.</div>
+        </>
+      );
+    case 'plus-fort': {
+      const pct = DREAM_TUNING.plusFortAtkPerBoss * 100;
+      return (
+        <>
+          <div>
+            Tout l’équipage gagne <b>+{pct} % ATK par boss vaincu</b>, cumulé sur la run. Le bonus s’affiche dans les
+            effets avant chaque combat.
+          </div>
+          <div className="tip-sep">
+            {ISLANDS.map((isl, i) => (
+              <div key={isl.id}>
+                {isl.emoji} {isl.name} : +{i * pct} %
+              </div>
+            ))}
+          </div>
+          <div className="muted">Rien au départ, fort en fin de route.</div>
+        </>
+      );
+    }
+    case 'liberte':
+      return (
+        <>
+          <div>
+            <b>Recrutement</b> : 4 persos proposés au lieu de 3, recrutement avant le boss de Shells Town compris. S’ajoute au Log Pose.
+          </div>
+          <div>
+            <b>Boon</b> : 4 choix au lieu de 3 après les mobs.
+          </div>
+          <div>L’invitation après le boss ne change pas.</div>
+          <div className="muted">Pour trouver plus vite la pièce qui manque à une synergie.</div>
+        </>
+      );
+    case 'justice':
+      return (
+        <>
+          <div>
+            <b>Sans ce rêve</b>, un jet de loyauté très raté (échec critique : jet ≤ risque ÷ {T.criticalDivisor}) fait du
+            perso un traître : il rejoint le boss de l’île suivante et tu dois l’affronter.
+          </div>
+          <div className="tip-sep">
+            <b>Avec Justice</b>, il part simplement : 🗡️ risque de trahison à 0 % pour tout le monde. Les départs restent
+            possibles.
+          </div>
+          <div className="muted">Pour recruter des méchants à forte traîtrise (Arlong, Kuro, Crocodile…) sans craindre de les affronter.</div>
+        </>
+      );
+    default:
+      return null;
+  }
 }

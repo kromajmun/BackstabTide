@@ -13,6 +13,7 @@ import {
   currentIsland,
   defOf,
   fieldSlots,
+  hasDream,
   inReserve,
   isBossFight,
   maxCrew,
@@ -23,29 +24,33 @@ import {
   type CrewMember,
   type RunState,
 } from '../game/run';
-import { CANDIDATE_UID, previewRecruit } from '../game/preview';
+import { CANDIDATE_UID, previewRecruit, previewSwap } from '../game/preview';
 import { summarizeCombat, type FightRecord } from '../game/runStats';
-import { betrayChance, computeRisk, RISK_TUNING } from '../game/treachery';
-import { Arena, DRAG_TYPE } from './Arena';
+import { betrayChance, canBetray, computeRisk, RISK_TUNING, rollsTreachery } from '../game/treachery';
+import { Arena, DRAG_TYPE, getDragging, setDragging } from './Arena';
 import { RunSummary } from './RunSummary';
 import { useImpact } from './feel';
 import { AbilityChips, GrandLineTag, KindTag, Portrait, RareTag, RiskBadge, TraitChips } from './common';
 import { Tip } from './Tip';
-import { CrewPanel, SynergyTracker, TopBar, UnitSheet } from './panels';
+import { AbandonButton, CrewPanel, SynergyTracker, TopBar, UnitSheet } from './panels';
 import { actorOf, fxOf, logLines, SPEEDS, strikeOf, targetOf, useReplay, type Replay } from './replay';
 
 export interface GameActions {
   recruit: (defId: string, replaceUid?: string) => void;
-  skipRecruit: () => void;
   leaveArrival: () => void;
   leaveRolls: () => void;
   move: (uid: string, pos: Pos) => void;
   /** Terrain → réserve (en échange de swapUid si donné). */
   bench: (uid: string, swapUid?: string) => void;
   fight: () => void;
-  resolve: (won: boolean, record?: FightRecord) => void;
+  /** `fallen` : alliés K.O. pendant le combat (mode Flotte : ils meurent si le combat est gagné). */
+  resolve: (won: boolean, record?: FightRecord, fallen?: string[]) => void;
+  /** Arrête la run sur son bilan. */
+  abandon: () => void;
   chooseBoon: (b: BoonPick | null) => void;
   quit: () => void;
+  /** Mode Flotte : rembobiner une victoire (retour au placement, sans coût). */
+  rewind: () => void;
 }
 
 /** Les phases où l'on ne voit que son équipage (pas d'adversaire à venir sur le plateau). */
@@ -54,28 +59,46 @@ const crewOnly = (run: RunState) =>
   run.phase === 'jet' ||
   run.phase === 'vaincu' ||
   run.phase === 'recruit' ||
-  run.phase === 'won';
+  run.phase === 'won' ||
+  run.phase === 'abandoned';
 
 export function GameScreen({ run, actions }: { run: RunState; actions: GameActions }) {
   const setup = useMemo(() => buildFight(run), [run]);
   const island = currentIsland(run);
   const inCombat = run.phase === 'combat';
   const choosing =
-    run.phase === 'start-recruit' || run.phase === 'vaincu' || run.phase === 'recruit' || run.phase === 'boon';
+    run.phase === 'start-recruit' ||
+    run.phase === 'vaincu' ||
+    run.phase === 'recruit' ||
+    run.phase === 'boss-recruit' ||
+    run.phase === 'boon';
   // « Voir le plateau » : masque la fenêtre de choix le temps de regarder.
   const [peek, setPeek] = useState(false);
-  useEffect(() => setPeek(false), [run.phase]);
+  // Perso choisi pour le placement au clic (plateau ou réserve).
+  const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => {
+    setPeek(false);
+    setSelected(null);
+  }, [run.phase]);
+  // Survol d'un perso du plateau ou d'une carte de réserve : sert à l'aperçu d'un échange.
+  const [unitHover, setUnitHover] = useState<string | null>(null);
+  const [benchHover, setBenchHover] = useState<string | null>(null);
+  useEffect(() => {
+    setUnitHover(null);
+    setBenchHover(null);
+  }, [run.crew]);
+  const swap = swapUnderCursor(run, getDragging() ?? selected, unitHover, benchHover);
 
   const sheet = (u: Unit) => {
     const member = u.side === 'player' ? run.crew.find((m) => m.uid === u.uid) : undefined;
-    const risk = member && member.defId !== CAPTAIN_ID ? computeRisk(run, member) : null;
+    const risk = member && rollsTreachery(run, member) ? computeRisk(run, member) : null;
     return <UnitSheet unit={u} risk={risk} />;
   };
   const memberSheet = (m: CrewMember) => sheet(memberUnit(run, setup, m));
 
   return (
     <div className="game">
-      <TopBar run={run} onQuit={actions.quit} />
+      <TopBar run={run} onAbandon={actions.abandon} />
       {inCombat ? (
         <CombatView run={run} setup={setup} actions={actions} sheet={sheet} />
       ) : (
@@ -87,6 +110,7 @@ export function GameScreen({ run, actions }: { run: RunState; actions: GameActio
               units={setup.units.filter((u) => u.side === 'player')}
             />
             <CrewPanel run={run} renderSheet={memberSheet} />
+            {swap && <SwapPreview run={run} {...swap} />}
           </aside>
           <div className="col-center">
             {/* Même hauteur qu'en combat : le plateau ne saute pas en changeant de phase. */}
@@ -97,10 +121,22 @@ export function GameScreen({ run, actions }: { run: RunState; actions: GameActio
               editable
               onMove={actions.move}
               renderTooltip={sheet}
+              selected={selected}
+              onSelect={setSelected}
+              onUnitHover={setUnitHover}
             />
-            <ReserveBench run={run} onBench={actions.bench} renderSheet={memberSheet} />
+            <ReserveBench
+              run={run}
+              onBench={actions.bench}
+              renderSheet={memberSheet}
+              selected={selected}
+              onSelect={setSelected}
+              onCardHover={setBenchHover}
+            />
           </div>
-          <aside className="col-right">{!crewOnly(run) && <OpponentPanel run={run} setup={setup} />}</aside>
+          <aside className="col-right">
+            {crewOnly(run) ? choosing && <NextIslandPanel run={run} /> : <OpponentPanel run={run} setup={setup} />}
+          </aside>
           <div className="bottom">
             {choosing ? (
               peek && (
@@ -131,6 +167,7 @@ export function GameScreen({ run, actions }: { run: RunState; actions: GameActio
       {run.phase === 'arrival' && <ArrivalOverlay run={run} onContinue={actions.leaveArrival} />}
       {run.phase === 'jet' && <RollsOverlay run={run} onContinue={actions.leaveRolls} />}
       {run.phase === 'won' && <WonOverlay run={run} onNewRun={actions.quit} />}
+      {run.phase === 'abandoned' && <AbandonedOverlay run={run} onNewRun={actions.quit} />}
     </div>
   );
 }
@@ -164,6 +201,25 @@ function OpponentPanel({ run, setup }: { run: RunState; setup: FightSetup }) {
   );
 }
 
+/** Pendant les choix : l'île qui vient (au lieu d'une colonne vide). */
+function NextIslandPanel({ run }: { run: RunState }) {
+  const island = currentIsland(run);
+  return (
+    <section className="panel opponent">
+      <div className="opp-head">
+        <span className="opp-emoji">{island.emoji}</span>
+        <div>
+          <b>Prochaine île : {island.name}</b>
+          <div className="muted small">
+            {island.mobs.length} combat{island.mobs.length > 1 ? 's' : ''} de mobs, puis {island.bossName}.
+          </div>
+        </div>
+      </div>
+      {island.rule && <p className="rule small">⚠️ {island.rule}</p>}
+    </section>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Panneau du bas (selon la phase)
 
@@ -171,13 +227,23 @@ function BottomPanel({ run, setup, actions }: { run: RunState; setup: FightSetup
   switch (run.phase) {
     case 'prefight':
     case 'arrival':
-      return <FightPanel run={run} setup={setup} onFight={actions.fight} />;
+      return <FightPanel run={run} setup={setup} onFight={actions.fight} onAbandon={actions.abandon} />;
     default:
       return null;
   }
 }
 
-function FightPanel({ run, setup, onFight }: { run: RunState; setup: FightSetup; onFight: () => void }) {
+function FightPanel({
+  run,
+  setup,
+  onFight,
+  onAbandon,
+}: {
+  run: RunState;
+  setup: FightSetup;
+  onFight: () => void;
+  onAbandon: () => void;
+}) {
   const field = onField(run.crew).length;
   const slots = fieldSlots(run);
   const emptySlot = field < slots && inReserve(run.crew).length > 0;
@@ -187,11 +253,11 @@ function FightPanel({ run, setup, onFight }: { run: RunState; setup: FightSetup;
       <div className="bar-info">
         <b>{setup.title}</b>
         <span className="muted small">
-          Glisse tes persos sur tes 3 rangées (ou clique sur un perso puis sur une case). Glisse-les entre le
-          terrain et la réserve pour changer qui combat. Survole un perso pour sa fiche.
+          Place tes persos sur tes 3 rangées : glisse-les, ou clique sur un perso (plateau ou réserve) puis sur une
+          case ou un autre perso. Survole un perso pour sa fiche.
         </span>
         {emptySlot && (
-          <span className="risk-high small">Place libre sur le terrain : glisse un réserviste sur le plateau.</span>
+          <span className="risk-high small">⚠️ Place libre sur le terrain : fais entrer un réserviste sur le plateau.</span>
         )}
         {setup.rules.length > 0 && (
           <span className="effects">
@@ -202,17 +268,25 @@ function FightPanel({ run, setup, onFight }: { run: RunState; setup: FightSetup;
             ))}
           </span>
         )}
+        {run.flotte && (
+          <span className="muted small">
+            ☠️ Mode Flotte : un allié K.O. dans un combat gagné meurt. Sur une défaite, personne ne meurt.
+          </span>
+        )}
         {run.moral > 0 && (
-          <span className="risk-high small">Moral en berne : +{run.moral} % de risque de départ au prochain jet (après le boss).</span>
+          <span className="risk-mid small">
+            😟 Moral en berne : +{run.moral} % de risque de départ au prochain jet (après le boss).
+          </span>
         )}
       </div>
       <div className="bar-actions">
         <Tip
           className="crew-count"
-          content={`Sur le terrain : ${field} persos sur ${slots} places pour cette île (capitaine compris). Réserve : ${inReserve(run.crew).length}/${reserveSlots(run)}.`}
+          content={`Sur le terrain : ${field} persos sur ${slots} places pour cette île${run.flotte ? '' : ' (capitaine compris)'}. ${run.flotte ? `Flotte : ${inReserve(run.crew).length}` : `Réserve : ${inReserve(run.crew).length}/${reserveSlots(run)}`}.`}
         >
           👥 {field}/{slots}
         </Tip>
+        <AbandonButton onAbandon={onAbandon} />
         <Tip content="Raccourci : Entrée">
           <button className="fight-btn" onClick={onFight}>
             ⚔️ Combattre
@@ -242,9 +316,12 @@ function RecruitPanel({ run, actions, onPeek }: { run: RunState; actions: GameAc
   const [hovered, setHovered] = useState<{ defId: string; replaceUid?: string } | null>(null);
   const start = run.phase === 'start-recruit';
   const vaincu = run.phase === 'vaincu';
+  const invite = run.flotte && vaincu;
+  const beforeBoss = run.phase === 'boss-recruit';
+  // Mode Flotte : flotte illimitée, l'équipage n'est jamais plein.
   const full = run.crew.length >= maxCrew(run);
   const next = start ? ISLANDS[0] : ISLANDS[run.islandIndex + 1];
-  const offers = vaincu ? (run.vanquishedOffer ? [run.vanquishedOffer] : []) : run.recruitOffers;
+  const offers = invite ? run.inviteOffers : vaincu ? (run.vanquishedOffer ? [run.vanquishedOffer] : []) : run.recruitOffers;
   useEffect(() => setHovered(null), [pending]);
 
   const candidateRisk = (defId: string) => {
@@ -295,15 +372,34 @@ function RecruitPanel({ run, actions, onPeek }: { run: RunState; actions: GameAc
         title={
           start
             ? 'Choisis ton premier compagnon'
-            : vaincu
-              ? `Vaincu, ${CHARACTERS[offers[0]]?.name} propose de rejoindre ton équipage`
-              : `Recrutement — ${currentIsland(run).name}`
+            : invite
+              ? `Vaincus : invite un des adversaires de ${currentIsland(run).bossName}`
+              : vaincu
+                ? `Vaincu, ${CHARACTERS[offers[0]]?.name} propose de rejoindre ton équipage`
+                : beforeBoss
+                  ? `Recrutement avant le boss — ${currentIsland(run).name}`
+                  : `Recrutement — ${currentIsland(run).name}`
         }
         sub={
           <>
-            Prochaine île : {next.emoji} {next.name} · Équipage {run.crew.length}/{maxCrew(run)} (terrain{' '}
-            {fieldSlots(run)} + réserve {reserveSlots(run)}, capitaine compris)
-            {next.rule ? ` · ⚠️ ${next.rule}` : ''}
+            {beforeBoss ? (
+              <>Prochain combat : {currentIsland(run).bossName} · </>
+            ) : (
+              <>
+                Prochaine île : {next.emoji} {next.name} ·{' '}
+              </>
+            )}
+            {run.flotte
+              ? `Terrain ${fieldSlots(run)} places · ⚓ Flotte illimitée : ${inReserve(run.crew).length}`
+              : `Équipage ${run.crew.length}/${maxCrew(run)} (terrain ${fieldSlots(run)} + réserve ${reserveSlots(run)}, capitaine compris)`}
+            {!beforeBoss && next.rule ? ` · ⚠️ ${next.rule}` : ''}
+            {invite && (
+              <>
+                <br />
+                Ceux que tu n’invites pas repartent avec de la rancune (+{RISK_TUNING.grudge} d’intention de trahir s’ils
+                te rejoignent plus tard).
+              </>
+            )}
           </>
         }
         onPeek={onPeek}
@@ -333,14 +429,16 @@ function RecruitPanel({ run, actions, onPeek }: { run: RunState; actions: GameAc
               <span className="shop-stats">
                 ❤️ {s.pv} ⚔️ {s.atk} 🛡️ {s.def} 💨 {s.vit} 🎯 {s.portee}
               </span>
+              {full && <span className="muted small">Équipage plein : tu choisiras qui il remplace.</span>}
             </button>
           );
         })}
-        <button className="shop-skip" onClick={actions.skipRecruit}>
-          {start ? 'Partir seul' : vaincu ? 'Refuser' : 'Ne recruter personne'}
-        </button>
       </div>
-      <PreviewBox run={run} hovered={full ? null : hovered} fullHint={full} />
+      <PreviewBox
+        run={run}
+        hovered={full ? null : hovered}
+        hint={full ? 'Équipage plein : choisis une recrue, puis survole qui la remplacerait pour voir l’effet.' : undefined}
+      />
     </>
   );
 }
@@ -349,11 +447,11 @@ function RecruitPanel({ run, actions, onPeek }: { run: RunState; actions: GameAc
 function PreviewBox({
   run,
   hovered,
-  fullHint,
+  hint,
 }: {
   run: RunState;
   hovered: { defId: string; replaceUid?: string } | null;
-  fullHint?: boolean;
+  hint?: string;
 }) {
   const preview = useMemo(
     () => (hovered ? previewRecruit(run, hovered.defId, hovered.replaceUid) : null),
@@ -362,17 +460,20 @@ function PreviewBox({
   if (!hovered || !preview) {
     return (
       <div className="recruit-preview muted small">
-        {fullHint
-          ? 'Équipage plein : choisis une recrue, puis survole qui la remplacerait pour voir l’effet.'
-          : 'Survole une recrue pour voir ce qu’elle change à tes synergies et à la loyauté de l’équipage.'}
+        {hint ?? 'Survole une recrue pour voir ce qu’elle change à tes synergies et à la loyauté de l’équipage.'}
       </div>
     );
   }
-  const { synergies, risks } = preview;
+  const { benched, synergies, risks } = preview;
   return (
     <div className="recruit-preview">
       <div className="recruit-preview-col">
-        <h4>Synergies</h4>
+        <h4>{benched ? 'Synergies s’il entre sur le terrain' : 'Synergies'}</h4>
+        {benched && (
+          <div className="muted small">
+            Terrain plein : il arrive {run.flotte ? 'dans la flotte' : 'en réserve'}. Fais-le entrer avant un combat.
+          </div>
+        )}
         {synergies.length === 0 && <div className="muted small">Aucun changement.</div>}
         {synergies.map((d) => {
           const up = d.tierAfter > d.tierBefore;
@@ -461,7 +562,22 @@ function CombatView({
   const island = currentIsland(run);
   const last = isBossFight(run) && run.islandIndex === ISLANDS.length - 1;
   const won = result.winner === 'player';
-  const confirm = () => actions.resolve(won, summarizeCombat(result, setup.kind, run.islandIndex));
+  // Alliés K.O. (hors capitaine) : en mode Flotte, ils meurent si le combat est gagné.
+  const fallen = useMemo(() => {
+    const allies = new Map(
+      result.initial.filter((u) => u.side === 'player' && u.defId !== CAPTAIN_ID).map((u) => [u.uid, u.name]),
+    );
+    return [...new Set(result.steps.flatMap(({ event: e }) => (e.type === 'ko' && allies.has(e.uid) ? [e.uid] : [])))].map(
+      (uid) => ({ uid, name: allies.get(uid)! }),
+    );
+  }, [result]);
+  const deaths = run.flotte && won ? fallen : [];
+  const confirm = () =>
+    actions.resolve(
+      won,
+      summarizeCombat(result, setup.kind, run.islandIndex),
+      fallen.map((f) => f.uid),
+    );
   useReplayKeys(replay, replay.finished ? confirm : null);
 
   return (
@@ -484,7 +600,20 @@ function CombatView({
           impact={impact}
           strike={strikeOf(replay.event, replay.units, replay.stepIndex)}
           highlight={highlight}
-          banner={replay.finished ? (won ? { text: '🏴‍☠️ Victoire !', kind: 'win' } : { text: '💀 Défaite', kind: 'lose' }) : null}
+          banner={
+            replay.finished
+              ? won
+                ? {
+                    text: '🏴‍☠️ Victoire !',
+                    kind: 'win',
+                    sub:
+                      deaths.length > 0
+                        ? `☠️ ${deaths.map((d) => d.name).join(', ')} ${deaths.length > 1 ? 'sont morts' : 'est mort'} au combat`
+                        : undefined,
+                  }
+                : { text: '💀 Défaite', kind: 'lose' }
+              : null
+          }
           renderTooltip={sheet}
         />
       </div>
@@ -498,7 +627,22 @@ function CombatView({
             {replay.finished ? (
               won ? (
                 <>
+                  {deaths.length > 0 && (
+                    <span className="risk-high">☠️ Mort{deaths.length > 1 ? 's' : ''} au combat : {deaths.map((d) => d.name).join(', ')}</span>
+                  )}
                   <span className="win">Victoire en {result.turns} tours</span>
+                  {run.flotte && (
+                    <Tip
+                      content={
+                        <div className="tip-content">
+                          🌀 Pouvoir du capitaine : il rembobine ce combat comme s’il n’avait pas eu lieu. Personne n’y
+                          meurt, aucun point gagné ni perdu. Change ton placement et rejoue-le.
+                        </div>
+                      }
+                    >
+                      <button onClick={actions.rewind}>🌀 Rembobiner</button>
+                    </Tip>
+                  )}
                   <Tip content="Raccourci : Entrée">
                     <button className="fight-btn" onClick={confirm}>
                       {last ? 'Terminer la run' : 'Continuer'}
@@ -506,11 +650,26 @@ function CombatView({
                   </Tip>
                 </>
               ) : (
-                <Tip content="Raccourci : Entrée">
-                  <button className="fight-btn" onClick={confirm}>
-                    Retenter avec un autre placement ({SCORE.defeat} pts, moral −{SCORE.moralPerDefeat})
-                  </button>
-                </Tip>
+                <>
+                  <AbandonButton onAbandon={actions.abandon} />
+                  <Tip
+                    content={
+                      run.flotte ? (
+                        <div className="tip-content">
+                          🌀 Pouvoir du capitaine : il rembobine le combat. Personne n’y meurt ; change ton placement
+                          et retente. Raccourci : Entrée
+                        </div>
+                      ) : (
+                        'Raccourci : Entrée'
+                      )
+                    }
+                  >
+                    <button className="fight-btn" onClick={confirm}>
+                      {run.flotte ? '🌀 Rembobiner' : 'Retenter avec un autre placement'} ({SCORE.defeat} pts, moral −
+                      {SCORE.moralPerDefeat})
+                    </button>
+                  </Tip>
+                </>
               )
             ) : (
               <span className="muted small">{setup.title}</span>
@@ -527,18 +686,29 @@ const typing = (e: KeyboardEvent) => {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 };
 
+/**
+ * Délai pendant lequel Entrée est ignorée quand une action apparaît :
+ * une Entrée en trop ne saute pas l'écran suivant (ex. l'arrivée puis le combat, sans placer).
+ */
+const ENTER_GUARD_MS = 700;
+
 /** Touche Entrée → action principale de l'écran (hors saisie). */
 export function useEnterKey(action: (() => void) | null) {
+  // L'action change à chaque rendu : on ne réarme le délai que lorsqu'elle apparaît.
+  const ref = useRef(action);
+  ref.current = action;
+  const active = action !== null;
   useEffect(() => {
-    if (!action) return;
+    if (!active) return;
+    const armedAt = performance.now() + ENTER_GUARD_MS;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || e.repeat || typing(e)) return;
       e.preventDefault();
-      action();
+      if (performance.now() >= armedAt) ref.current?.();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [action]);
+  }, [active]);
 }
 
 /**
@@ -696,37 +866,123 @@ export function CombatLog({
 // ---------------------------------------------------------------------------
 // Réserve
 
-/** Bande sous le plateau : glisser un perso ici l'envoie en réserve, et inversement. */
+/**
+ * Bande sous le plateau : glisser un perso ici l'envoie en réserve, et inversement.
+ * Au clic aussi : un réserviste se sélectionne comme un perso du plateau.
+ */
+/**
+ * Échange terrain ↔ réserve en vue : le perso tenu (glissé, sinon sélectionné) survole
+ * un perso de l'autre côté.
+ */
+function swapUnderCursor(
+  run: RunState,
+  held: string | null,
+  unitHover: string | null,
+  benchHover: string | null,
+): { fieldUid: string; benchUid: string } | null {
+  const member = (uid: string | null) => (uid ? run.crew.find((m) => m.uid === uid) : undefined);
+  const h = member(held);
+  if (!h) return null;
+  const card = member(benchHover);
+  if (!h.bench && card?.bench) return { fieldUid: h.uid, benchUid: card.uid };
+  const unit = member(unitHover);
+  if (h.bench && unit && !unit.bench) return { fieldUid: unit.uid, benchUid: h.uid };
+  return null;
+}
+
+/** Ce que l'échange survolé change aux synergies (flottant : ne déplace rien). */
+function SwapPreview({ run, fieldUid, benchUid }: { run: RunState; fieldUid: string; benchUid: string }) {
+  const deltas = useMemo(() => previewSwap(run, fieldUid, benchUid), [run, fieldUid, benchUid]);
+  const name = (uid: string) => defOf(run, run.crew.find((m) => m.uid === uid)!.defId).name;
+  return (
+    <div className="swap-preview">
+      <h4>
+        ⇄ {name(benchUid)} entre, {name(fieldUid)} sort
+      </h4>
+      {deltas.length === 0 && <div className="muted small">Aucun changement de synergie.</div>}
+      {deltas.map((d) => {
+        const up = d.tierAfter > d.tierBefore;
+        const down = d.tierAfter < d.tierBefore;
+        const nextTh = d.thresholds.find((t) => t > d.after);
+        return (
+          <div key={d.traitId} className={`recruit-preview-line${up ? ' up' : down ? ' down' : ''}`}>
+            <b>{d.label}</b> {d.before} → {d.after}
+            {up && <> ✨ {d.desc}</>}
+            {down && <> ⚠️ palier perdu</>}
+            {!up && !down && nextTh && <span className="muted"> (palier à {nextTh})</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function ReserveBench({
   run,
   onBench,
   renderSheet,
+  selected,
+  onSelect,
+  onCardHover,
 }: {
   run: RunState;
   onBench: (uid: string, swapUid?: string) => void;
   renderSheet: (m: CrewMember) => ReactNode;
+  selected: string | null;
+  onSelect: (uid: string | null) => void;
+  /** Carte survolée (souris, ou un perso glissé au-dessus), null en sortant. */
+  onCardHover: (uid: string | null) => void;
 }) {
   const [over, setOver] = useState<string | null>(null);
   const bench = inReserve(run.crew);
-  const free = Math.max(0, reserveSlots(run) - bench.length);
+  // Un perso du terrain est sélectionné : cliquer en réserve l'y envoie.
+  const fieldPick = selected && onField(run.crew).some((m) => m.uid === selected) ? selected : null;
+  const clickCard = (uid: string) => {
+    if (fieldPick) {
+      onBench(fieldPick, uid);
+      onSelect(null);
+    } else onSelect(selected === uid ? null : uid);
+  };
+  const clickFree = () => {
+    if (!fieldPick) return;
+    onBench(fieldPick);
+    onSelect(null);
+  };
+  // Mode Flotte : illimitée, une seule case libre pour y déposer.
+  const free = run.flotte ? 1 : Math.max(0, reserveSlots(run) - bench.length);
   const drop = (target: string, swapUid?: string) => ({
     onDragOver: (e: React.DragEvent) => {
       if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
       e.preventDefault();
       setOver(target);
+      if (swapUid) onCardHover(swapUid);
     },
-    onDragLeave: () => setOver(null),
+    onDragLeave: () => {
+      setOver(null);
+      onCardHover(null);
+    },
     onDrop: (e: React.DragEvent) => {
       e.preventDefault();
       setOver(null);
+      onCardHover(null);
       const uid = e.dataTransfer.getData(DRAG_TYPE);
       if (uid) onBench(uid, swapUid);
     },
   });
   return (
-    <div className="reserve">
+    <div className={`reserve${run.flotte ? ' fleet' : ''}`}>
       <Tip
         content={
+          run.flotte ? (
+            <div className="tip-content">
+              Flotte illimitée. Les membres de la flotte ne combattent pas et ne comptent pas pour les synergies. Ils ne
+              font pas de jet de traîtrise et ne changent pas le risque des autres.{' '}
+              {hasDream(run, 'nakama')
+                ? 'Rêve Nakama : ils ne boudent pas.'
+                : `Mais à chaque victoire (mobs compris), leur intention de trahir monte de ${RISK_TUNING.sulkPerWin} : ils boudent.`}{' '}
+              Échanges avant chaque combat.
+            </div>
+          ) : (
           <div className="tip-content">
             Les réservistes ne combattent pas et ne comptent pas pour les synergies, mais comptent pour la traîtrise.
             Capitaine en réserve : +{RISK_TUNING.captainBenched} d’intention de trahir pour chaque membre, tant qu’il y
@@ -734,10 +990,14 @@ function ReserveBench({
             À chaque victoire (mobs compris), l’intention de trahir des réservistes monte de 1 : ils boudent. À chaque
             victoire contre un boss, celle des combattants baisse de 1.
           </div>
+          )
         }
       >
         <span className="reserve-label">
-          🪑 Réserve {bench.length}/{reserveSlots(run)}
+          {run.flotte ? `⚓ Flotte ${bench.length}` : `🪑 Réserve ${bench.length}/${reserveSlots(run)}`}
+          {bench.some((m) => m.defId !== CAPTAIN_ID) && !hasDream(run, 'nakama') && (
+            <span className="muted"> · ils boudent : +{RISK_TUNING.sulkPerWin} d’intention par victoire</span>
+          )}
         </span>
       </Tip>
       <div className="reserve-row">
@@ -749,26 +1009,40 @@ function ReserveBench({
             sheet
             content={renderSheet(m)}
             key={m.uid}
-            className={`reserve-card${over === m.uid ? ' drag-over' : ''}`}
+            className={`reserve-card${over === m.uid ? ' drag-over' : ''}${selected === m.uid ? ' selected' : ''}`}
+            onClick={() => clickCard(m.uid)}
             draggable
             onDragStart={(e) => {
               e.dataTransfer.setData(DRAG_TYPE, m.uid);
               e.dataTransfer.effectAllowed = 'move';
+              setDragging(m.uid);
             }}
+            onDragEnd={() => setDragging(null)}
+            onMouseEnter={() => onCardHover(m.uid)}
+            onMouseLeave={() => onCardHover(null)}
             {...drop(m.uid, m.uid)}
           >
             <Portrait id={def.id} emoji={def.emoji} className="reserve-portrait" />
             <span className="reserve-name">{def.name}</span>
             {m.defId === CAPTAIN_ID ? (
               <span className="risk-high small">+{RISK_TUNING.captainBenched} intention pour tous</span>
-            ) : (
+            ) : rollsTreachery(run, m) ? (
               <RiskBadge risk={computeRisk(run, m)} compact />
+            ) : (
+              <Tip content="Intention de trahir, en points de % : elle comptera s’il revient sur le terrain. Aucun jet dans la flotte.">
+                <span className="muted small">intention {m.intention}</span>
+              </Tip>
             )}
           </Tip>
         );
       })}
       {Array.from({ length: free }, (_, i) => (
-        <div key={`free${i}`} className={`reserve-card empty${over === 'free' ? ' drag-over' : ''}`} {...drop('free')}>
+        <div
+          key={`free${i}`}
+          className={`reserve-card empty${over === 'free' || fieldPick ? ' drag-over' : ''}`}
+          onClick={clickFree}
+          {...drop('free')}
+        >
           place libre
         </div>
       ))}
@@ -825,7 +1099,10 @@ function RollsOverlay({ run, onContinue }: { run: RunState; onContinue: () => vo
     <div className="overlay">
       <div className="modal">
         <h2>🌙 Le soir, à {island.name}</h2>
-        <p className="muted small">Après la victoire, chacun se demande s’il reste à bord.</p>
+        <p className="muted small">
+          Après la victoire, chacun se demande s’il reste à bord : chacun tire un dé de 1 à 100. Au-dessus de son risque
+          de départ, il reste ✔.
+        </p>
         {report?.protectedBySoudee && <p>🤝 Équipe soudée : personne ne quitte l’équipage.</p>}
         {report && report.lines.length > 0 && (
           <table className="rolls">
@@ -834,7 +1111,7 @@ function RollsOverlay({ run, onContinue }: { run: RunState; onContinue: () => vo
                 <th>Membre</th>
                 <th>Départ</th>
                 <th>Trahison</th>
-                <th>Jet</th>
+                <th>Jet (1-100)</th>
                 <th>Résultat</th>
               </tr>
             </thead>
@@ -843,8 +1120,10 @@ function RollsOverlay({ run, onContinue }: { run: RunState; onContinue: () => vo
                 <tr key={l.uid} className={l.outcome === 'part' || l.outcome === 'trahit' ? 'bad' : ''}>
                   <td>{l.name}</td>
                   <td>{l.risk} %</td>
-                  <td>{betrayChance(l.risk)} %</td>
-                  <td>{l.roll}</td>
+                  <td>{canBetray(run) ? betrayChance(l.risk) : 0} %</td>
+                  <td>
+                    {l.roll} {l.roll > l.risk ? '✔' : '✘'}
+                  </td>
                   <td>{OUTCOME_LABEL[l.outcome]}</td>
                 </tr>
               ))}
@@ -872,6 +1151,20 @@ function RollsOverlay({ run, onContinue }: { run: RunState; onContinue: () => vo
         {report && !report.departed && !report.protectedBySoudee && <p>Tout l’équipage reste à bord.</p>}
         <button className="fight-btn" onClick={onContinue}>
           Continuer
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AbandonedOverlay({ run, onNewRun }: { run: RunState; onNewRun: () => void }) {
+  return (
+    <div className="overlay">
+      <div className="modal wide">
+        <h2>🏳️ Run abandonnée à {currentIsland(run).name}</h2>
+        <RunSummary run={run} />
+        <button className="fight-btn" onClick={onNewRun}>
+          Nouvelle partie
         </button>
       </div>
     </div>

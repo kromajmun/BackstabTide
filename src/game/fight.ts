@@ -4,7 +4,19 @@ import type { Modifier } from '../engine/modifiers';
 import type { CharacterDef, Placement, Unit } from '../engine/types';
 import { CAPTAIN_ID } from './captain';
 import { defaultEnemyCell } from './placement';
-import { boonCount, currentIsland, defOf, isBossFight, onField, type CrewMember, type RunState } from './run';
+import { DREAM_TUNING } from '../data/captain';
+import {
+  boonCount,
+  captainRetired,
+  currentIsland,
+  defOf,
+  hasDream,
+  isBossFight,
+  onField,
+  originOf,
+  type CrewMember,
+  type RunState,
+} from './run';
 import { deriveSeed } from './seed';
 import { countTraits, evaluateSynergies, type SynergyStatus } from './synergies';
 
@@ -35,11 +47,16 @@ export function enemyPlacements(run: RunState): Placement[] {
   return placements;
 }
 
-/** Bonus de l'Emblème : +1 au compte d'un trait par boon. */
-export function emblemCounts(run: RunState): Record<string, number> {
-  const emblems: Record<string, number> = {};
-  for (const b of run.boons) if (b.id === 'embleme' && b.trait) emblems[b.trait] = (emblems[b.trait] ?? 0) + 1;
-  return emblems;
+/**
+ * Bonus au compteur des synergies : +1 par Emblème sur son trait,
+ * et (mode Flotte) +1 sur le trait de l'origine du capitaine en retrait.
+ */
+export function bonusCounts(run: RunState): Record<string, number> {
+  const bonus: Record<string, number> = {};
+  const add = (t: string) => (bonus[t] = (bonus[t] ?? 0) + 1);
+  for (const b of run.boons) if (b.id === 'embleme' && b.trait) add(b.trait);
+  if (captainRetired(run)) add(originOf(run).trait);
+  return bonus;
 }
 
 export function buildFight(run: RunState): FightSetup {
@@ -51,7 +68,7 @@ export function buildFight(run: RunState): FightSetup {
   const enemyPl = enemyPlacements(run);
   const enemyDefs = enemyPl.map((p) => CHARACTERS[p.defId]);
 
-  const player = evaluateSynergies(countTraits(playerDefs, emblemCounts(run)), 'player');
+  const player = evaluateSynergies(countTraits(playerDefs, bonusCounts(run)), 'player');
   const enemy = evaluateSynergies(countTraits(enemyDefs), 'enemy');
 
   const other: Modifier[] = [];
@@ -59,6 +76,16 @@ export function buildFight(run: RunState): FightSetup {
   if (n('entrainement')) other.push({ source: `Entraînement : +${10 * n('entrainement')} % ATK`, side: 'player', atkPct: 0.1 * n('entrainement') });
   if (n('coque')) other.push({ source: `Coque renforcée : +${10 * n('coque')} % PV`, side: 'player', pvPct: 0.1 * n('coque') });
   if (boss && run.festin) other.push({ source: 'Festin : +20 % ATK et PV', side: 'player', atkPct: 0.2, pvPct: 0.2 });
+  // Rêve « Devenir le plus fort » : grandit avec la run, un palier par boss déjà vaincu.
+  const bossesBeaten = run.islandIndex;
+  if (hasDream(run, 'plus-fort') && bossesBeaten > 0) {
+    const pct = Math.round(DREAM_TUNING.plusFortAtkPerBoss * bossesBeaten * 100) / 100;
+    other.push({
+      source: `Rêve « Devenir le plus fort » : +${Math.round(pct * 100)} % ATK (${bossesBeaten} boss vaincu${bossesBeaten > 1 ? 's' : ''})`,
+      side: 'player',
+      atkPct: pct,
+    });
+  }
   if (boss && run.captain.origin === 'chasseur') other.push({ source: 'Chasseur de primes : +10 % ATK contre le boss', side: 'player', atkPct: 0.1 });
   other.push(...(island.modifiers?.(playerDefs) ?? []));
 
