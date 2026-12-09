@@ -5,6 +5,14 @@
 
 ---
 
+## 10/12/2026
+
+- **Relecture de la doc** : les choix faits sans validation sont marqués ⚠️ *à valider* dans design.md et pistes.md.
+- **Validés** : recrutement de départ (1 compagnon parmi 3), Support qui soigne une action sur deux, Zoan qui se transforme une fois, recrue sur le terrain sinon en réserve, terrain jamais vide, perso remplacé sans rancune, synergies pour l'ennemi (persos différents comptés), placement mémorisé, glissement de 0,2 s, intention et risque bornés 0–100 sans plancher, pire jet seul retenu et jet de 1 toujours critique, pas de jet après le dernier boss, starters recrutables en mode normal.
+- **Validés (mode Flotte)** : rembobiner une victoire gratuitement, pas d'Éveil du Haki, recrutement de Shells Town après le boon, deuil sans effet sur la flotte, « Devenir le plus fort » à +5 % par boss.
+- **Capacités de déplacement** (pistes) : validées, tous modes.
+- **Doc alignée sur le code** : tout perso parti (départ ou trahison) est écarté du recrutement, et la Vivre Card les ramène (pas les morts). Une défaite se retente avec la même seed. Ces deux points sont retirés des pistes.
+
 ## 09/12/2026
 
 - **Capitaine en retrait et Rêve** : implémenté **en mode Flotte seulement**. Le mode se choisit désormais en tout premier, avant la création du capitaine.

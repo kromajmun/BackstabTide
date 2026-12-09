@@ -6,6 +6,7 @@
 > - Idées pas encore dans le jeu : [pistes.md](pistes.md).
 > - Décisions datées et mesures d'équilibrage : [journal.md](journal.md).
 > - Valeurs chiffrées : elles vivent dans le code (fichiers cités). Ce document donne l'intention.
+> - ⚠️ *à valider* : règle en place dans le jeu, mais choisie par Claude et jamais validée explicitement. Retirer la marque une fois validée.
 
 ---
 
@@ -30,7 +31,7 @@ Choix du mode (normal ou Flotte), puis création du capitaine
   └─> pour chaque île (route linéaire) :
         1. Arrivée (un éventuel traître attend aux côtés du boss)
         2. 1 ou 2 combats de mobs « faciles »
-        3. Boon → choix parmi 3 (ou passer)
+        3. Boon → choix parmi 3 (ou passer ⚠️ à valider)
            mode Flotte, Shells Town seulement : recrutement → choix parmi 3 (obligatoire)
         4. Combat contre l'équipage boss de l'île
            └─ défaite → voir §7
@@ -60,8 +61,8 @@ Le joueur choisit un nom, puis une option sur chaque axe (`src/data/captain.ts`)
 | Axe | Rôle | Options |
 |---|---|---|
 | **Style** | Trait de style, profil de stats et capacité signature | Épéiste (Tranchant), Bagarreur (Riposte), Tireur (Aveuglement), Support (Galvanise) |
-| **Origine** | Trait de faction + effet sur la loyauté ou le combat | Pirate (pirates −, marines +), Marine déserteur (l'inverse), Révolutionnaire (− pour tout l'équipage), Chasseur de primes (+ ATK contre les boss) |
-| **Fruit** | Optionnel, avec un compromis | Aucun (+ PV, + ATK, pas de faiblesse), Logia, Paramecia (+ ATK), Zoan |
+| **Origine** | Trait de faction + effet sur la loyauté ou le combat | Pirate (pirates −, marines +), Marine déserteur (l'inverse), Révolutionnaire (− pour tout l'équipage), Chasseur de primes (+ ATK contre les boss). Effets ⚠️ *à valider* |
+| **Fruit** | Optionnel, avec un compromis | Aucun (+ PV, + ATK, pas de faiblesse), Logia, Paramecia (+ ATK), Zoan. Bonus ⚠️ *à valider* |
 
 ---
 
@@ -103,25 +104,25 @@ Exemple de croisement : **Robin** = Mugiwara + Baroque Works + Paramecia.
 
 - Chaque trait a des paliers (ex. 2 / 4 / 6 persos), dans `src/data/traits.ts`. On compte les persos différents. Le capitaine compte. Les deux camps ont leurs synergies.
 - Objectif : **2 ou 3 synergies moyennes valent autant qu'une synergie max**.
-- **Traits verticaux** : le plus haut palier de certains traits donne une capacité à ses porteurs (ex. Mugiwara 5 → Increvable, Marines 6 → Rempart).
+- **Traits verticaux** : le plus haut palier de certains traits donne une capacité à ses porteurs (ex. Mugiwara 5 → Increvable, Marines 6 → Rempart). Principe validé ; traits et capacités choisis ⚠️ *à valider*.
 
 ### Capacités signature
 
-- Chaque recrue a **une** capacité, prise dans un vocabulaire commun (`src/engine/abilities.ts`, textes dans `src/data/abilities.ts`). Une seule valeur à régler par capacité.
-- Les boss ont aussi leur signature, les sbires n'en ont pas. Le capitaine a celle de son style.
-- Galvanise et Rempart sont des auras de début de combat sur les alliés collés : le placement compte.
+- Chaque recrue a **une** capacité, prise dans un vocabulaire commun (`src/engine/abilities.ts`, textes dans `src/data/abilities.ts`). Une seule valeur à régler par capacité. Principe validé ; les 14 capacités et leur attribution à chaque perso ⚠️ *à valider*.
+- Les boss ont aussi leur signature, les sbires n'en ont pas (⚠️ *à valider*). Le capitaine a celle de son style.
+- Galvanise et Rempart sont des auras de début de combat sur les alliés collés : le placement compte. ⚠️ *à valider*
 
 ### Roster
 
 - Persos d'East Blue, liés aux îles de la route.
-- Recrues rares de Grand Line (Ace, Robin, Crocodile, Law…), seulement dans les offres aléatoires. Stats un cran au-dessus. Les méchants ont une traîtrise de base haute.
+- Recrues rares de Grand Line (Ace, Robin, Crocodile, Law…), seulement dans les offres aléatoires. Stats un cran au-dessus. Les méchants ont une traîtrise de base haute. Principe validé ; ces modalités ⚠️ *à valider*.
 - **Starters** (mode Flotte) : 3 par origine, au budget d'East Blue (pas plus fort que Zoro ou Nami). Révolutionnaires (Hack, Belo Betty, Lindbergh) et chasseurs (Johnny, Yosaku) ont été créés pour ça ; ils sont aussi recrutables normalement.
 
 ---
 
 ## 6. Combat
 
-Auto-battler **avec placement et déplacement**. Pas d'animation de marche : les persos sautent de case en case. Tour par tour automatique avec un journal de combat lisible.
+Auto-battler **avec placement et déplacement**. Pas d'animation de marche : les persos glissent d'une case à l'autre en 0,2 s (§15). Tour par tour automatique avec un journal de combat lisible.
 
 ### Plateau
 
@@ -137,7 +138,7 @@ Un **plateau unique de 6 rangées × 5 colonnes**. Chaque camp place ses persos 
 1. **choisit une cible** s'il n'en a pas (ou si elle est tombée) ;
 2. si la cible est **à portée** → il attaque ;
 3. sinon → il **avance d'une case** vers elle, par le chemin le plus court qui évite les cases occupées ;
-4. si aucun chemin n'existe : s'il a un autre ennemi à portée, il le prend pour cible ; sinon il attend.
+4. si aucun chemin n'existe : s'il a un autre ennemi à portée, il le prend pour cible ; sinon il attend. ⚠️ *à valider*
 
 Il garde sa cible jusqu'à ce qu'elle tombe.
 
@@ -155,13 +156,15 @@ Valable pour les deux camps.
 ### Déroulé
 1. Les synergies et les boons actifs sont appliqués.
 2. Chaque tour, les combattants vivants agissent par **VIT** décroissante (égalité : règle fixe).
-3. Le combat s'arrête quand un camp n'a plus personne debout. Limite de tours → défaite du joueur.
+3. Le combat s'arrête quand un camp n'a plus personne debout. Limite de tours → défaite du joueur (⚠️ *à valider*).
 
 ### Dégâts
 
 ```
 dégâts = ATK × multiplicateurs × 100 / (100 + DEF)
 ```
+
+Formule ⚠️ *à valider* (proposée au départ, jamais tranchée).
 
 Les multiplicateurs portent les forces et faiblesses (§8). Le RNG est **seedé**, pour rejouer et déboguer un combat.
 
@@ -178,13 +181,15 @@ Les multiplicateurs portent les forces et faiblesses (§8). Le RNG est **seedé*
 | **Zoan** | Se transforme une fois sous 50 % PV (+ ATK, + DEF, + PV) |
 | **Haki** | Ignore l'intangibilité Logia, petit bonus de dégâts |
 
+Mécaniques d'Épéiste, Bagarreur, Tireur et Haki : proposées au départ, jamais tranchées ⚠️ *à valider*.
+
 ---
 
 ## 7. Défaite
 
 Une défaite ne doit pas tuer la run de façon frustrante.
 
-- On peut **retenter** le combat en changeant son placement. Retenter sans rien changer ne doit pas suffire : c'est le placement qui fait la différence, pas la chance.
+- On peut **retenter** le combat en changeant son placement. Le combat garde la même seed à chaque essai : retenter sans rien changer redonne le même résultat, c'est le placement qui fait la différence, pas la chance.
 - **Le moral baisse** à chaque défaite : + traîtrise pour tout l'équipage jusqu'au prochain jet.
 - **Malus de score** pour chaque défaite.
 - **Abandon** : bouton « 🏳️ Abandonner » avant un combat et après une défaite ; la run s'arrête sur son bilan.
@@ -202,7 +207,7 @@ Une défaite ne doit pas tuer la run de façon frustrante.
 
 ## 9. Îles
 
-Route linéaire East Blue (`src/data/islands.ts`) :
+Route linéaire East Blue (`src/data/islands.ts`). Liste des 6 îles et Smoker en boss final ⚠️ *à valider* :
 
 1. Shells Town (Morgan)
 2. Orange Town (Baggy)
@@ -211,7 +216,7 @@ Route linéaire East Blue (`src/data/islands.ts`) :
 5. Arlong Park (Arlong) — près de l'eau
 6. Loguetown (Smoker, Logia) — boss final
 
-Chaque île a ses combats de mobs, son équipage boss et ses places de terrain. Certaines ont un modificateur (ex. Arlong Park : l'eau ; Loguetown : un Logia qui pousse à prendre du Haki ou un Marine).
+Chaque île a ses combats de mobs, son équipage boss et ses places de terrain. Certaines ont un modificateur (ex. Arlong Park : l'eau, ⚠️ *à valider* ; Loguetown : un Logia qui pousse à prendre du Haki ou un Marine).
 
 ---
 
@@ -221,7 +226,7 @@ Chaque île a ses combats de mobs, son équipage boss et ses places de terrain. 
 - Mélange de persos **canon** (liés à l'arc de l'île) et **aléatoires** (raretés, hors arc).
 - **Vaincu** : après chaque boss, un perso nommé de l'équipe battue (boss compris, sbires exclus) propose de rejoindre l'équipage. Événement à part, avant les 3 cartes.
 - On ne peut pas passer un recrutement (ni le vaincu, ni l'invitation) : il faut prendre une recrue. Équipage plein (mode normal) : elle remplace un membre.
-- Ne sont plus proposés : les persos à bord, partis par trahison, ou morts (mode Flotte).
+- Ne sont plus proposés : les persos à bord, partis (départ ou trahison) ou morts (mode Flotte). Le boon Vivre Card rend de nouveau recrutables les persos partis, jamais les morts.
 
 ---
 
@@ -252,7 +257,7 @@ risque de départ = intention de trahir
        + moral en berne (défaites, jusqu'au prochain jet)
 ```
 
-Ces modificateurs ne valent que tant que leur cause est à bord. Réservistes compris : si Arlong quitte l'équipage, le malus de Nami disparaît. Borné entre 0 et 100.
+Ces modificateurs ne valent que tant que leur cause est à bord. Réservistes compris : si Arlong quitte l'équipage, le malus de Nami disparaît. Intention et risque sont bornés entre 0 et 100, sans plancher : un risque à 0 % ne part jamais.
 
 Affichage : deux chiffres par perso, **🚪 risque de départ** et **🗡️ risque de trahison** (la part d'échecs critiques). Un traître est marqué « Traître » dans l'équipe ennemie.
 
@@ -264,14 +269,14 @@ Il a lieu avant le vaincu et le recrutement : une recrue joue toujours une île 
 2. **Au plus un départ par île** : si plusieurs échouent, seul le pire jet compte.
 3. Issue :
    - **Départ** : le perso quitte l'équipage.
-   - **Échec critique** (jet ≤ risque / 10, au moins 1 %) : il **rejoint le boss de l'île suivante** et doit y être combattu. S'il fait déjà partie de cet équipage, il disparaît simplement.
-4. Un perso parti par trahison ne revient plus pendant la run.
+   - **Échec critique** (jet ≤ risque / 10, au moins 1 % : un jet de 1 est toujours critique) : il **rejoint le boss de l'île suivante** et doit y être combattu. S'il fait déjà partie de cet équipage, il disparaît simplement (⚠️ *à valider*).
+4. Un perso parti (départ ou trahison) ne revient plus pendant la run, sauf avec le boon Vivre Card.
 
 ---
 
 ## 12. Boons
 
-Choix parmi 3 après les mobs, on peut passer (`src/data/boons.ts`). Deux types :
+Choix parmi 3 après les mobs, on peut passer (⚠️ *à valider*) (`src/data/boons.ts`). Liste des boons ⚠️ *à valider* (contenu jamais discuté en détail). Deux types :
 - **Permanents** : stats, renfort d'une synergie (Emblème), Haki, baisse de traîtrise (Sake), place de réserve (Cabine)…
 - **Temporaires** : un effet pour l'île en cours (ex. « Équipe soudée » : aucun départ au prochain jet).
 
@@ -305,7 +310,7 @@ Chaque rêve améliore **un seul système**, sans contrepartie (`CAPTAIN_DREAMS`
 
 - **Mort** : tout allié K.O. dans un combat **gagné** (mobs ou boss) meurt et n'est plus jamais proposé. Aucune mort sur une défaite (on la retente).
 - **Flotte** : la réserve devient la « ⚓ Flotte », illimitée, échangeable avant chaque combat. Ses membres ne font pas de jet et ne changent pas le risque des autres, mais ils boudent. Une recrue va sur le terrain s'il reste une place, sinon dans la flotte (pas de remplacement). Le boon Cabine supplémentaire n'est pas proposé.
-- **Deuil** : par mort, l'intention de chaque survivant baisse ; celle des ennemis jurés du mort monte.
+- **Deuil** : par mort, l'intention de chaque survivant baisse ; celle des ennemis jurés du mort monte. Les membres de la flotte ne sont pas touchés.
 - **Invitation** (remplace le vaincu) : après le boss, on voit tous les persos nommés recrutables qu'on vient d'affronter. Un seul rejoint l'équipage (terrain ou flotte), avec l'aperçu des synergies. Les autres gardent une **rancune** pour la run, ajoutée à leur intention s'ils sont recrutés plus tard.
 
 Pistes en cours sur ce mode : voir [pistes.md](pistes.md).

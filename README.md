@@ -18,7 +18,7 @@ Le design est dans [docs/design.md](docs/design.md) (règles en vigueur), avec [
 
 ## Lancer le projet
 
-Il faut [Node.js](https://nodejs.org/) (version 18 ou plus récente).
+Il faut [Node.js](https://nodejs.org/) (version 18 ou plus récente, à confirmer).
 
 ```bash
 npm install

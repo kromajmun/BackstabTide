@@ -4,6 +4,7 @@
 > - **Validé** : décidé, reste à implémenter.
 > - **À trancher** : plusieurs options, rien de décidé.
 > - **Idée** : à creuser plus tard.
+> - ⚠️ *à valider* : ajouté par Claude, jamais validé explicitement.
 >
 > Quand une piste est implémentée, on la retire d'ici et on met à jour [design.md](design.md).
 
@@ -27,7 +28,7 @@ Coby a été remonté. Avec la meilleure recrue avant le boss, **Helmeppo** rest
 
 ### Idées
 - **Objectif de fin de run** lié au rêve, pour du score (ex. Nakama : finir avec 5 membres présents depuis la première île).
-- Pas de bonus pour les paires origine + rêve « cohérentes » (Marine + Justice) : ça pousserait tout le monde vers les mêmes paires.
+- Pas de bonus pour les paires origine + rêve « cohérentes » (Marine + Justice) : ça pousserait tout le monde vers les mêmes paires. ⚠️ *à valider*
 
 ---
 
@@ -48,7 +49,7 @@ Le prototype est décrit dans design §13. Reste à faire ou à décider :
 - Réglage possible : **mode normal** = mort seulement sur les îles marquées ; **mode hardcore** = mort partout.
 
 ### Rancuniers — validé
-- Les persos non invités peuvent **réapparaître** : chez l'ennemi ou en recrue aléatoire. Leur retour chez l'ennemi passera par des îles plus aléatoires (voir §4), avec des stats adaptées à l'avancée.
+- Les persos non invités peuvent **réapparaître** : chez l'ennemi ou en recrue aléatoire. Leur retour chez l'ennemi passera par des îles plus aléatoires (voir §4), avec des stats adaptées à l'avancée (⚠️ *à valider*).
 
 ### Invitation en mode normal — à trancher
 - L'invitation remplace le « vaincu » seulement en mode Flotte. On décidera d'abord si les deux modes restent distincts.
@@ -68,14 +69,12 @@ Pour que la première ligne ne meure pas sans arrêt, et pour enrichir le placem
 
 - **Carte à embranchements** (façon Slay the Spire) : aujourd'hui on bat toujours les mêmes boss au même moment, donc les « vaincus » proposés sont toujours les mêmes.
 - Mélanger **îles d'arc fixes** (le joueur les connaît et s'y prépare) et **îles intermédiaires aléatoires** (taverne, événements, recrues random, boons).
-- **Arcs suivants** et leurs modificateurs : Skypiea (boss électrique, contré par le caoutchouc), Enies Lobby (bonus pour un membre Gouvernement ou Révolutionnaire), Impel Down (fruits affaiblis), Marineford (nerf sans Marine, ou bonus massif contre les Pirates).
+- **Arcs suivants** et leurs modificateurs (⚠️ *à valider*) : Skypiea (boss électrique, contré par le caoutchouc), Enies Lobby (bonus pour un membre Gouvernement ou Révolutionnaire), Impel Down (fruits affaiblis), Marineford (nerf sans Marine, ou bonus massif contre les Pirates).
 
 ---
 
 ## 5. Divers
 
-- **Défaite, même seed à chaque essai** — à trancher : si le résultat change, c'est uniquement grâce au nouveau placement.
-- **Boons rares** qui ramènent un traître ou un perso parti.
 - **Équipage plus grand** (jusqu'à 8) pour les arcs suivants.
-- **Méta-progression** entre les runs.
+- **Méta-progression** entre les runs. ⚠️ *à valider*
 - **Contres du lore** supplémentaires (caoutchouc contre électricité, magma contre feu).
