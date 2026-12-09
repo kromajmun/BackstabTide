@@ -407,8 +407,6 @@ Demandé : aperçu au survol, game feel par paliers, bilan de run, illustrations
 | Remplaçants | **Équipage « en attente »** | limitée (comme la réserve actuelle) | avant chaque combat | boudent (+1 par victoire) | oui |
 | Réserve | **Flotte** | illimitée | entre deux îles seulement | non | **non** (ni jet, ni effet sur les autres) |
 
-Point à surveiller : la flotte ne comptant pas pour la traîtrise, on peut y mettre un ennemi juré à l'abri. Une parade possible, pas encore validée : l'intention d'un perso de la flotte monte de +1 par île passée loin de l'équipage (il se sent oublié).
-
 ### Mort et traîtrise se répondent
 - Moins de persos à bord = moins d'ennemis jurés et de tensions, donc moins de trahisons. Mais aussi moins de bonus (affiliations communes, Supports) : une mort peut calmer ou déstabiliser l'équipage.
 - **Deuil** (validé) : une mort au combat fait **baisser l'intention des survivants** (le deuil rapproche) et **monter celle de ses ennemis jurés**. Valeurs à définir.
