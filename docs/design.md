@@ -348,4 +348,4 @@ Un écran unique : le plateau au centre (léger effet de perspective, décor col
 - **Contenu en TypeScript** dans `src/data/` (persos, traits, capacités, boons, îles) : facile à modifier pour équilibrer.
 - **Moteur séparé de l'UI** (`src/engine/`, `src/game/`) : logique pure, testable, RNG seedé.
 - **Sauvegarde** : localStorage.
-- **Banc de test** du combat : `#banc` dans l'adresse.
+- **Prototype** du combat en temps réel : `#banc` dans l'adresse (voir [pistes.md](pistes.md)).

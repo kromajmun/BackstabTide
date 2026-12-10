@@ -1286,42 +1286,353 @@ h3 {
   color: var(--muted);
 }
 
-.bench-main {
-  display: grid;
-  grid-template-columns: minmax(0, 560px) minmax(240px, 1fr);
-  gap: 10px;
-  align-items: start;
+.bt-encounters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-@media (max-width: 800px) {
-  .bench-main {
+.bt-main {
+  display: grid;
+  grid-template-columns: minmax(230px, 300px) minmax(0, 620px) minmax(220px, 300px);
+  gap: 14px;
+  align-items: start;
+  justify-content: center;
+}
+
+@media (max-width: 1000px) {
+  .bt-main {
     grid-template-columns: 1fr;
+  }
+
+  .bt-center {
+    order: -1;
   }
 }
 
-.roster {
+.bt-roster,
+.bt-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bt-main h3,
+.bt-main p {
+  margin: 0 0 6px;
+}
+
+.bt-hero {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 0.82rem;
-}
-
-.roster th,
-.roster td {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
   text-align: left;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+  padding: 6px 8px;
 }
 
-.roster tr.player td:first-child {
-  border-left: 3px solid var(--player);
+.bt-hero .muted {
+  display: block;
 }
 
-.roster tr.enemy td:first-child {
-  border-left: 3px solid var(--enemy);
+.bt-hero.picked {
+  border-color: var(--gold);
+  background: rgba(242, 177, 52, 0.14);
 }
 
-.roster tr.ko {
+.bt-hero[aria-disabled='true'] {
+  cursor: default;
+}
+
+.bt-hero[aria-disabled='true']:not(.picked) {
+  opacity: 0.5;
+}
+
+.bt-sheet-spell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+
+.bt-tag {
+  display: inline-block;
+  margin: 0 4px 3px 0;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(242, 177, 52, 0.18);
+  color: var(--gold);
+}
+
+/* Plateau à plat : la visée à la souris doit tomber juste. */
+.arena.bt-arena {
+  max-width: none;
+  padding: 14px;
+}
+
+.bt-board {
+  position: relative;
+  aspect-ratio: 7 / 6;
+}
+
+.bt-board .a-grid {
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.bt-board .a-cell {
+  position: relative;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.bt-board .a-cell:nth-child(n + 15):nth-child(-n + 21) {
+  box-shadow: 0 3px 0 rgba(242, 177, 52, 0.6);
+}
+
+.bt-board .a-unit,
+.bt-board .a-fx {
+  width: calc(100% / 7);
+}
+
+.bt-board .a-unit {
+  transition: none;
+}
+
+.bt-board .a-unit-inner {
+  transform: none;
+}
+
+.bt-board .bt-range {
+  background: rgba(61, 139, 240, 0.3);
+}
+
+.bt-board .bt-enemy-range {
+  background: rgba(240, 90, 70, 0.4);
+}
+
+.bt-board .bt-hit {
+  background: rgba(242, 177, 52, 0.6);
+}
+
+/* Aussi précis que la ligne dorée du milieu, pour passer devant elle. */
+.bt-board .a-cell.bt-danger:nth-child(n):nth-child(n) {
+  box-shadow: inset 0 0 0 2px #ff5040;
+  background: rgba(255, 60, 40, 0.22);
+}
+
+.bt-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 50, 30, 0.55);
+}
+
+.bt-flash {
+  position: absolute;
+  width: calc(100% / 7);
+  height: calc(100% / 6);
+  border-radius: 6px;
+  animation: bt-fade 0.35s ease-out forwards;
+}
+
+.bt-flash.player {
+  background: rgba(255, 225, 120, 0.75);
+}
+
+.bt-flash.enemy {
+  background: rgba(255, 90, 60, 0.75);
+}
+
+@keyframes bt-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+.bt-castbar {
+  width: 80%;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bt-castbar > span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+
+.bt-cast-icon {
+  position: absolute;
+  top: -10px;
+  left: -4px;
+  font-size: 1.2rem;
+  filter: drop-shadow(0 1px 2px #000);
+}
+
+.bt-targeted .a-unit-inner {
+  box-shadow: 0 0 0 4px var(--gold);
+}
+
+.bt-stunned {
+  filter: grayscale(0.8);
+}
+
+.bt-shielded {
+  box-shadow: 0 0 10px 3px rgba(120, 210, 255, 0.9);
+}
+
+.bt-exposed {
+  box-shadow: 0 0 10px 4px rgba(242, 177, 52, 0.95);
+}
+
+.bt-fx.big span {
+  color: #ffd166;
+  font-size: 1.5rem;
+}
+
+.bt-fx.info span {
+  color: var(--gold);
+  font-size: 0.85rem;
+}
+
+.bt-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bt-lines line {
+  stroke-width: 2;
+}
+
+.bt-lines .shot {
+  animation: bt-fade 0.16s linear forwards;
+}
+
+.bt-lines .shot.player {
+  stroke: #9cc8ff;
+}
+
+.bt-lines .shot.enemy {
+  stroke: #ff9c8a;
+}
+
+.bt-lines .aim {
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+}
+
+.bt-lines .aim.foe {
+  stroke: #ff5040;
+}
+
+.bt-lines .aim.ally {
+  stroke: #7dff9a;
+}
+
+.bt-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bt-slot-wrap {
+  display: flex;
+}
+
+.bt-slot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border-width: 2px;
+}
+
+.bt-slot.ready {
+  border-color: var(--good);
+}
+
+.bt-slot.auto {
+  background: #22304a;
+}
+
+.bt-slot.held,
+.bt-slot.over {
+  border-color: var(--gold);
+}
+
+.bt-slot.down {
   opacity: 0.4;
+}
+
+.bt-slot kbd {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.bt-slot-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.bt-slot-portrait {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  font-size: 1.8rem;
+}
+
+.bt-cooldown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(5, 10, 18, 0.78);
+}
+
+.bt-cooldown-text {
+  position: absolute;
+  font-size: 1.3rem;
+  text-shadow: 0 1px 4px #000;
+}
+
+.bt-slot-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+
+.bt-slot-mode {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.bt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 10px;
 }
 
 /* --- Infobulles */
@@ -1695,13 +2006,6 @@ h3 {
   flex: 1;
   height: 100%;
   background: var(--enemy);
-}
-
-.bench-arena {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1;
 }
 
 /* --- Journal relié au plateau */

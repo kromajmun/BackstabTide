@@ -7,6 +7,24 @@
 
 ## 10/12/2026
 
+- **Prototype, premier essai** : attendre le bon moment pour lancer donne envie, 4 sorts est le bon nombre, l'action se suit sans pause. Mais le combat est **trop lent** : trop d'attente entre deux sorts.
+  - Cooldowns du joueur de 7–10 s à 4–7 s, attaques et déplacements environ 30 % plus rapides, attaques de base à 70 % de l'ATK, PV +30 %, combats étoffés (6 à 7 ennemis, Crocodile à 5).
+  - Law passe au corps à corps. Le Tatsumaki de Zoro devient une ruée vers une case libre.
+  - Deuxième essai : rythme validé, pause ni cherchée ni regrettée. Le combat se lance avec Espace, la souris déjà sur le plateau.
+  - Crocodile trop long sans Nami (73 s en médiane en jouant bien, contre 32 s avec elle) : ajout des fenêtres de vulnérabilité, ATK de 78 à 88 pour compenser. Médiane en jouant bien : 43 s sans Nami, 29 s avec. Victoires auto / attentif : 31 / 71 % sans Nami, 46 / 94 % avec.
+  - Mesures avant ce changement de Crocodile (tout auto / attentif) : Prise en main 100 / 100 %, Canonniers 100 / 100 %, Brutes et Médecin 94 / 94 %, Crocodile 27 / 64 %, Équipage rival 30 / 53 %.
+- **Prototype de combat en temps réel** sur `#banc` (voir [pistes.md](pistes.md) §0) : sorts au clavier, visée à la souris, combos de statuts. Il remplace l'ancien banc de test. Le mode normal sera supprimé quand ce combat entrera dans la run.
+- **Mesures du prototype** : les 70 équipes de 4, placement par défaut. « Attentif » = un robot simple qui interrompt les annonces après 0,35 s et enchaîne les combos.
+
+  | Combat | Tout auto | Attentif |
+  |---|---|---|
+  | 1. Prise en main | 100 % | 100 % |
+  | 2. Canonniers | 100 % | 100 % |
+  | 3. Brutes et Médecin | 94 % | 100 % |
+  | 4. Crocodile | 14 % | 44 % |
+  | 5. Équipage rival | 47 % | 67 % |
+
+  Avant réglage, le manuel n'apportait presque rien (rivaux : 77 % dans les deux cas) : les attaques de base décidaient. Elles sont passées à 60 % de l'ATK, et les combos et annonces ont été renforcés.
 - **Relecture de la doc** : les choix faits sans validation sont marqués ⚠️ *à valider* dans design.md et pistes.md.
 - **Validés** : recrutement de départ (1 compagnon parmi 3), Support qui soigne une action sur deux, Zoan qui se transforme une fois, recrue sur le terrain sinon en réserve, terrain jamais vide, perso remplacé sans rancune, synergies pour l'ennemi (persos différents comptés), placement mémorisé, glissement de 0,2 s, intention et risque bornés 0–100 sans plancher, pire jet seul retenu et jet de 1 toujours critique, pas de jet après le dernier boss, starters recrutables en mode normal.
 - **Validés (mode Flotte)** : rembobiner une victoire gratuitement, pas d'Éveil du Haki, recrutement de Shells Town après le boon, deuil sans effet sur la flotte, « Devenir le plus fort » à +5 % par boss.

@@ -158,7 +158,10 @@ export function GrandLineTag() {
 
 /** Illustration d'un perso, avec repli sur son emoji si l'image manque. */
 export function Portrait({ id, emoji, className }: { id: string; emoji: string; className?: string }) {
-  const url = artUrl(id);
+  return <Illustration url={artUrl(id)} emoji={emoji} className={className} />;
+}
+
+export function Illustration({ url, emoji, className }: { url: string | null; emoji: string; className?: string }) {
   const [failed, setFailed] = useState(false);
   return (
     <span className={['portrait', className ?? ''].join(' ')}>

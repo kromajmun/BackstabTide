@@ -27,7 +27,7 @@ npm run dev
 
 Puis ouvre l'adresse affichée par Vite (par défaut http://localhost:5173).
 
-Ajoute `#banc` à l'adresse pour ouvrir le **banc de test du combat** au lieu du jeu.
+Ajoute `#banc` à l'adresse pour ouvrir le **prototype du combat en temps réel** (sorts au clavier, visée à la souris) au lieu du jeu.
 
 ## Scripts
 
@@ -44,6 +44,7 @@ Ajoute `#banc` à l'adresse pour ouvrir le **banc de test du combat** au lieu du
 ```
 src/
   engine/   moteur de combat (plateau, ciblage, dégâts, capacités)
+  battle/   prototype : moteur du combat en temps réel (sorts, visée, IA)
   game/     logique de run (capitaine, équipage, synergies, traîtrise)
   data/     contenu : persos, traits, capacités, boons, îles
   ui/       interface React (plateau, panneaux, relecture, infobulles)

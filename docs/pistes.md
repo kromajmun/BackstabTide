@@ -10,6 +10,36 @@
 
 ---
 
+## 0. Combat en temps réel — prototype jouable sur `#banc`
+
+Pour remplacer le combat automatique rejoué : le joueur lance lui-même les sorts. Roster et règles à part, sans lien avec la run. Moteur dans `src/battle/`, persos dans `src/data/fighters.ts`, combats dans `src/data/encounters.ts`.
+
+### Règles — validé
+- **Temps réel pur**, sans pause ni ralenti.
+- Déplacements et attaques de base **automatiques** ; le joueur gère le placement et les sorts.
+- **4 slots de touches** (A Z E R). Un nouveau perso va sur le terrain et dans le premier slot libre. Glisser un slot sur un autre les intervertit, avant le combat seulement. Clic sur un slot : auto ou manuel ; le mode appartient au slot, pas au perso.
+- Maintenir la touche montre la portée et la zone, relâcher lance.
+- **Espace** (ou Entrée) lance ou rejoue le combat, pour garder la souris sur le plateau.
+- **Visée selon le type de sort** : sur soi, ennemi (corrige d'une case), allié (idem), perso (aucune aide), zone (ramenée à la portée), direction (l'angle seul), ruée (case libre exacte, ou à côté de l'ennemi visé), déplacement seul (case libre exacte, aucune aide ; pas encore codé).
+- **Aucun hasard**, mais le moment exact de chaque sort change le combat.
+- **Crocodile** : son corps de sable ne laisse passer que 40 % des dégâts, sauf mouillé ou **vulnérable** pendant 4 s, quand sa tempête est interrompue ou vient de partir. Toute équipe a ainsi un moment pour frapper.
+- **IA normale** : chaque perso joue son meilleur coup selon son archétype, sans chercher de combo. La même IA joue les ennemis et les slots en auto.
+- Plateau de 6 × 7 cases, 8 persos à un sort chacun, 5 combats.
+
+### Réglages — ⚠️ *à valider*
+- Valeurs dans `SPELL_TUNING` (`src/battle/spells.ts`). Les attaques de base ne font que 70 % de l'ATK, pour que les sorts décident. Cooldowns de 4 à 7 s pour le joueur.
+- **Zoro** bondit sur une case libre (portée 3), ou à côté de l'ennemi visé, là où il touche le plus d'ennemis, et frappe tout autour ; en auto, il vise la case qui touche le plus d'ennemis. **Law** se bat au corps à corps. Demandés après le premier essai, réglages à confirmer.
+- Les sorts ennemis sont annoncés (0,8 à 2 s), ceux du joueur partent tout de suite.
+
+### Si le prototype est fun — validé
+1. Brancher ce combat dans la run Flotte et **supprimer le mode normal** et l'ancien moteur.
+2. Refaire synergies et boons autour des sorts.
+3. **Pause et ralenti** comme augments à débloquer pendant la run.
+4. **Second sort** par perso, avec Maj.
+5. **IA difficile** : coordonne tous les persos pour chercher les meilleurs combos.
+
+---
+
 ## 1. Capitaine en retrait et « Rêve »
 
 Implémenté **en mode Flotte seulement** (design §13). Le mode normal garde son capitaine combattant.

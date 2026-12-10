@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CombatViewer } from './ui/CombatViewer';
+import { BattleBench } from './ui/battle/BattleBench';
 import { Game } from './ui/Game';
 
-/** #banc → banc de test du combat ; sinon le jeu. */
+/** #banc → prototype du combat en temps réel ; sinon le jeu. */
 export function App() {
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
@@ -11,5 +11,5 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  return <main className="app">{hash === '#banc' ? <CombatViewer /> : <Game />}</main>;
+  return <main className="app">{hash === '#banc' ? <BattleBench /> : <Game />}</main>;
 }

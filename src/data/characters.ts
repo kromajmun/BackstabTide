@@ -141,8 +141,9 @@ export const CHARACTERS: Record<string, CharacterDef> = Object.fromEntries(
 
 export const RECRUITABLE_IDS = list.filter((c) => c.recruitable !== false).map((c) => c.id);
 
+/** URL d'une illustration d'après son nom de fichier, ou null. */
+export const artFileUrl = (art?: string): string | null =>
+  art ? `https://oparchive.com/images/characters/${art}.webp` : null;
+
 /** URL de l'illustration d'un perso, ou null. */
-export const artUrl = (id: string): string | null => {
-  const art = CHARACTERS[id]?.art;
-  return art ? `https://oparchive.com/images/characters/${art}.webp` : null;
-};
+export const artUrl = (id: string): string | null => artFileUrl(CHARACTERS[id]?.art);
